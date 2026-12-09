@@ -69,6 +69,11 @@ output "public_ip_address" {
   value = module.apim.public_ip_address
 }
 
+output "api_management_diagnostic_settings" {
+  description = "Map of Azure Monitor diagnostic settings created on the API Management Service"
+  value       = module.apim.api_management_diagnostic_settings
+}
+
 output "resource_group_name" {
   value = module.apim.resource_group_name
 }

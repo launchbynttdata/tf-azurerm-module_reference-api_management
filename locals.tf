@@ -28,6 +28,11 @@ locals {
   nsg_name              = local.use_v2_resource_names ? module.resource_names_v2["nsg"].standard : module.resource_names["nsg"].standard
   apim_name             = local.use_v2_resource_names ? module.resource_names_v2["apim"].standard : module.resource_names["apim"].standard
 
+  # Only resolved when the module is asked to create a Log Analytics workspace (var.log_analytics_workspace != null)
+  log_analytics_workspace_name = var.log_analytics_workspace == null ? null : (
+    local.use_v2_resource_names ? module.resource_names_v2["log_analytics_workspace"].standard : module.resource_names["log_analytics_workspace"].standard
+  )
+
 
   create_ip_address = (
     (startswith(var.sku_name, "Developer") || startswith(var.sku_name, "Premium"))

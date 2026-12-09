@@ -235,10 +235,29 @@ module "apim" {
     "example-key-vault" = module.key_vault.key_vault_id
   }
 
+  # Send all APIM resource logs and metrics to the Log Analytics workspace
+  log_analytics_workspace_id = module.log_analytics_workspace.id
+  diagnostic_settings = merge(var.diagnostic_settings, {
+    "terratest-diagnostic-setting" = {
+      enabled_log = [
+        {
+          category_group = "allLogs"
+        }
+      ]
+      metrics = [
+        {
+          category = "AllMetrics"
+          enabled  = true
+        }
+      ]
+    }
+  })
+
   tags = var.tags
 
   depends_on = [
     module.app_insights,
+    module.log_analytics_workspace,
     module.key_vault_certificate
   ]
 }

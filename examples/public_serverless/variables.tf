@@ -268,6 +268,21 @@ variable "diagnostics" {
   default = {}
 }
 
+variable "diagnostic_settings" {
+  description = "A map of Azure Monitor diagnostic settings to be created on the API Management Service. The key is the diagnostic setting name."
+  type = map(object({
+    enabled_log = optional(list(object({
+      category_group = optional(string, "allLogs")
+      category       = optional(string, null)
+    })))
+    metrics = optional(list(object({
+      category = string
+      enabled  = optional(bool)
+    })))
+  }))
+  default = {}
+}
+
 variable "loggers" {
   description = "A map of logger definitions to be created in the API Management Service. The key is the logger name and the value is the logger definition."
   type = map(object({

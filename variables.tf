@@ -80,6 +80,10 @@ variable "resource_names_map" {
       name       = "kv"
       max_length = 24
     }
+    log_analytics_workspace = {
+      name       = "law"
+      max_length = 60
+    }
   }
 }
 
@@ -483,6 +487,53 @@ variable "named_values" {
     ])
     error_message = "Named values sourced from Key Vault must be marked as secret."
   }
+}
+
+### DIAGNOSTIC SETTINGS
+
+variable "diagnostic_settings" {
+  description = <<EOT
+    A map of Azure Monitor diagnostic settings to create on the API Management Service. The key is the diagnostic setting name.
+    Logs are sent to the Log Analytics workspace created by this module (`log_analytics_workspace`) or, if that is not set,
+    to the existing workspace given in `log_analytics_workspace_id`.
+    Use `enabled_log = [{ category_group = "allLogs" }]` to capture all APIM logs and
+    `metrics = [{ category = "AllMetrics", enabled = true }]` to capture metrics.
+  EOT
+  type = map(object({
+    enabled_log = optional(list(object({
+      category_group = optional(string, "allLogs")
+      category       = optional(string, null)
+    })))
+    metrics = optional(list(object({
+      category = string
+      enabled  = optional(bool)
+    })))
+  }))
+  default = {}
+}
+
+variable "log_analytics_workspace" {
+  description = <<EOT
+    (Optional) When set, a Log Analytics workspace is created by this module and used as the destination for `diagnostic_settings`.
+    Takes precedence over `log_analytics_workspace_id`.
+  EOT
+  type = object({
+    sku               = string
+    retention_in_days = number
+    daily_quota_gb    = optional(number)
+    identity = optional(object({
+      type         = string
+      identity_ids = optional(list(string))
+    }))
+    local_authentication_disabled = optional(bool)
+  })
+  default = null
+}
+
+variable "log_analytics_workspace_id" {
+  description = "(Optional) The ID of an existing Log Analytics workspace to send `diagnostic_settings` data to. Ignored when `log_analytics_workspace` is set."
+  type        = string
+  default     = null
 }
 
 variable "key_vaults" {
