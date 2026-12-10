@@ -45,5 +45,5 @@ func TestApiManagementModule(t *testing.T) {
 		}).
 		Build()
 
-	lib.RunSetupTestTeardown(t, *ctx, testimpl.TestApiManagementModule)
+	lib.RunSetupTestTeardown(t, *ctx, testimpl.TestComposableApiManagementModule)
 }
