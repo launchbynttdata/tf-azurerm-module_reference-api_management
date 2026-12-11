@@ -26,6 +26,9 @@ const (
 )
 
 func TestApiManagementModule(t *testing.T) {
+	// Delete resources one at a time: concurrent deletes of an API and its operations/policies
+	// make Azure return 412 PreconditionFailed.
+	t.Setenv("TF_CLI_ARGS_destroy", "-parallelism=1")
 
 	ctx := types.CreateTestContextBuilder().
 		SetTestConfig(&testimpl.ThisTFModuleConfig{}).
@@ -45,5 +48,5 @@ func TestApiManagementModule(t *testing.T) {
 		}).
 		Build()
 
-	lib.RunSetupTestTeardown(t, *ctx, testimpl.TestApiManagementModule)
+	lib.RunSetupTestTeardown(t, *ctx, testimpl.TestComposableApiManagementModule)
 }
