@@ -7,4 +7,4 @@ product_family = "launchdso"
 
 use_service_principal = true
 
-resource_number = "001"
+resource_number = "002"
