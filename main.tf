@@ -417,12 +417,26 @@ module "log_analytics_workspace" {
   resource_group_name           = var.resource_group_name != null ? var.resource_group_name : module.resource_group[0].name
   sku                           = var.log_analytics_workspace.sku
   retention_in_days             = var.log_analytics_workspace.retention_in_days
+  daily_quota_gb                = var.log_analytics_workspace.daily_quota_gb != null ? var.log_analytics_workspace.daily_quota_gb : -1
   identity                      = var.log_analytics_workspace.identity
   local_authentication_disabled = var.log_analytics_workspace.local_authentication_disabled
 
   tags = merge(local.tags, { resource_name = local.log_analytics_workspace_name })
 
   depends_on = [module.resource_group]
+}
+
+# Fails the plan with an actionable message when diagnostic settings are requested but no destination
+# workspace can be resolved (otherwise coalesce below fails with an opaque error).
+resource "terraform_data" "diagnostic_settings_validation" {
+  count = length(var.diagnostic_settings) > 0 ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = var.log_analytics_workspace != null || var.log_analytics_workspace_id != null
+      error_message = "diagnostic_settings requires a destination workspace: set either log_analytics_workspace (creates one) or log_analytics_workspace_id (existing workspace)."
+    }
+  }
 }
 
 module "diagnostic_setting" {
@@ -434,8 +448,8 @@ module "diagnostic_setting" {
   name                       = each.key
   target_resource_id         = module.apim.api_management_id
   log_analytics_workspace_id = coalesce(try(module.log_analytics_workspace[0].id, null), var.log_analytics_workspace_id)
-  enabled_log                = try(each.value.enabled_log, [])
-  metrics                    = try(each.value.metrics, [])
+  enabled_log                = each.value.enabled_log != null ? each.value.enabled_log : []
+  metrics                    = each.value.metrics != null ? each.value.metrics : []
 
-  depends_on = [module.resource_group, module.apim, module.log_analytics_workspace]
+  depends_on = [module.resource_group, module.apim, module.log_analytics_workspace, terraform_data.diagnostic_settings_validation]
 }

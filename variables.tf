@@ -503,11 +503,11 @@ variable "diagnostic_settings" {
     enabled_log = optional(list(object({
       category_group = optional(string, "allLogs")
       category       = optional(string, null)
-    })))
+    })), [])
     metrics = optional(list(object({
       category = string
       enabled  = optional(bool)
-    })))
+    })), [])
   }))
   default = {}
 }

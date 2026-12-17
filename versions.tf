@@ -11,6 +11,9 @@
 // limitations under the License.
 
 terraform {
+  # Lowest Terraform 1.x supporting this module and its composed primitives (all declare ~> 1.5).
+  # Note: the legacy launch resource_name 1.x module composed here declares <= 1.5.5, so until that
+  # path is retired consumers are effectively limited to 1.5.x.
   required_version = "~> 1.5"
 
   required_providers {
