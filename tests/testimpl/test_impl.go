@@ -14,13 +14,44 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/cloud"
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 	apiManagement "github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/apimanagement/armapimanagement"
+	"github.com/gruntwork-io/terratest/modules/logger"
 	"github.com/gruntwork-io/terratest/modules/retry"
 	"github.com/gruntwork-io/terratest/modules/terraform"
 	"github.com/launchbynttdata/lcaf-component-terratest/types"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestApiManagementModule(t *testing.T, ctx types.TestContext) {
+const (
+	// Deleting an API Management API races the deletion of its operations and policies, which
+	// change the API's ETag and make Azure answer 412 PreconditionFailed. The destroy is retried
+	// for this transient error only; any other error is not retried.
+	destroyPreconditionFailedError = "PreconditionFailed"
+	// Hard ceiling: destroyMaxRetries retries, destroyRetryDelay apart (about 5 minutes).
+	destroyMaxRetries = 5
+	destroyRetryDelay = 60 * time.Second
+)
+
+// configureDestroyRetries makes the framework's teardown (terraform destroy) run serially and
+// retry the transient PreconditionFailed error with a bounded delay. It runs after apply and
+// before the deferred teardown, so it only affects the destroy. Each failed attempt is logged
+// (the framework's default logger discards output), and if the retries are exhausted the destroy
+// still fails the test, so leftover resources are never reported as a pass.
+func configureDestroyRetries(ctx types.TestContext) {
+	options := ctx.TerratestTerraformOptions()
+	if options.RetryableTerraformErrors == nil {
+		options.RetryableTerraformErrors = map[string]string{}
+	}
+	options.RetryableTerraformErrors[destroyPreconditionFailedError] =
+		"API Management ETag changed during a concurrent delete; retrying destroy"
+	options.MaxRetries = destroyMaxRetries
+	options.TimeBetweenRetries = destroyRetryDelay
+	options.Parallelism = 1
+	options.Logger = logger.Default
+}
+
+func TestComposableApiManagementModule(t *testing.T, ctx types.TestContext) {
+	configureDestroyRetries(ctx)
+
 	subscriptionId := os.Getenv("ARM_SUBSCRIPTION_ID")
 	if len(subscriptionId) == 0 {
 		t.Fatal("ARM_SUBSCRIPTION_ID environment variable is not set")

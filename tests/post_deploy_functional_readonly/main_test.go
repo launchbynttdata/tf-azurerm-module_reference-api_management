@@ -44,5 +44,5 @@ func TestApiManagementModule(t *testing.T) {
 		}).
 		Build()
 
-	lib.RunNonDestructiveTest(t, *ctx, testimpl.TestApiManagementModule)
+	lib.RunNonDestructiveTest(t, *ctx, testimpl.TestComposableApiManagementModule)
 }

@@ -116,6 +116,21 @@ output "api_management_diagnostics" {
   }
 }
 
+output "api_management_diagnostic_settings" {
+  description = "Map of Azure Monitor diagnostic settings created on the API Management Service"
+  value = {
+    for k, v in module.diagnostic_setting : k => {
+      id   = v.id
+      name = v.name
+    }
+  }
+}
+
+output "log_analytics_workspace_id" {
+  description = "The ID of the Log Analytics workspace created by this module, or null if it was not created"
+  value       = length(module.log_analytics_workspace) > 0 ? module.log_analytics_workspace[0].id : null
+}
+
 output "api_management_loggers" {
   description = "List of loggers created in the API Management Service"
   value = {
